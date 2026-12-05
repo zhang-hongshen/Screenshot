@@ -42,6 +42,10 @@ final class CaptureResultManager {
         removeFromPreview(image)
     }
 
+    func pinFromPreview(_ image: NSImage) {
+        PaperManager.shared.pin(image, on: previewScreen)
+    }
+
     func removeFromPreview(_ image: NSImage) {
         previewImages.removeAll { $0 === image }
         if previewImages.isEmpty {

@@ -20,6 +20,7 @@ struct CapturePreviewView: View {
                         CapturePreviewThumbnail(
                             image: image,
                             open: { open(image) },
+                            pin: { manager.pinFromPreview(image) },
                             close: { manager.removeFromPreview(image) }
                         )
                         .frame(width: width, height: Self.thumbnailHeight(for: image, width: width))

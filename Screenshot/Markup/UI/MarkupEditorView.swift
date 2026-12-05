@@ -27,6 +27,8 @@ struct MarkupEditorView: View {
                 share: { export { ImageExportService.shared.share($0) } }
             )
             .disabled(document.imageEdits.hasPendingChanges)
+
+            pinButton
         }
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -49,6 +51,7 @@ struct MarkupEditorView: View {
                     .keyboardShortcut("c", modifiers: .command)
                     .disabled(document.imageEdits.hasPendingChanges)
                     .help("Copy")
+                pinButton
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
@@ -66,6 +69,15 @@ struct MarkupEditorView: View {
                 diameter: document.imageEdits.brushDiameter
             )
         }
+    }
+
+    private var pinButton: some View {
+        Button("Pin", systemImage: "pin") {
+            let screen = NSApp.keyWindow?.screen
+            export { PaperManager.shared.pin($0, on: screen) }
+        }
+        .disabled(document.imageEdits.hasPendingChanges)
+        .help("Pin")
     }
 
     private func copy() {

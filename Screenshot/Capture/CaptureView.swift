@@ -82,35 +82,33 @@ struct CaptureView: View {
                 )
 
                 ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        MarkupToolControls(bridge: markupBridge)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .glassEffect(.regular, in: .capsule)
-                        HStack(spacing: 8) {
-                            MarkupHistoryControls(bridge: markupBridge, document: document)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .glassEffect(.regular, in: .capsule)
-                        HStack(spacing: 10) {
-                            ExtractTextButton(image: document.imageEdits.currentImage ?? state.sourceImage)
+                    Grid(horizontalSpacing: 10) {
+                        GridRow {
+                            MarkupToolControls(bridge: markupBridge)
+                            HStack(spacing: 8) {
+                                MarkupHistoryControls(bridge: markupBridge, document: document)
+                            }
+                            HStack(spacing: 10) {
+                                ExtractTextButton(image: document.imageEdits.currentImage ?? state.sourceImage)
+                                    .disabled(document.imageEdits.hasPendingChanges)
+                                Button("Copy", systemImage: "doc.on.doc") {
+                                    export(.copy, document: document)
+                                }
+                                .keyboardShortcut("c", modifiers: .command)
                                 .disabled(document.imageEdits.hasPendingChanges)
-                            Button("Copy", systemImage: "doc.on.doc") {
-                                export(.copy, document: document)
+                                .help("Copy")
+                                pinButton(for: document)
+                                Button("Done", systemImage: "checkmark") {
+                                    export(.finish, document: document)
+                                }
+                                .buttonStyle(.glassProminent)
+                                .help("Copy and close")
+                                .disabled(document.imageEdits.hasPendingChanges)
                             }
-                            .keyboardShortcut("c", modifiers: .command)
-                            .disabled(document.imageEdits.hasPendingChanges)
-                            .help("Copy")
-                            Button("Done", systemImage: "checkmark") {
-                                export(.finish, document: document)
-                            }
-                            .buttonStyle(.glassProminent)
-                            .help("Copy and close")
-                            .disabled(document.imageEdits.hasPendingChanges)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
+                        .frame(maxHeight: .infinity)
                         .glassEffect(.regular, in: .capsule)
                     }
                     .labelStyle(.iconOnly)
@@ -141,6 +139,7 @@ struct CaptureView: View {
                         share: { export(.share, document: document) }
                     )
                     .disabled(document.imageEdits.hasPendingChanges)
+                    pinButton(for: document)
                 }
                 .frame(width: editorFrame.width, height: editorFrame.height)
                 .mask {
@@ -158,10 +157,19 @@ struct CaptureView: View {
         }
     }
 
+    private func pinButton(for document: MarkupDocument) -> some View {
+        Button("Pin", systemImage: "pin") {
+            export(.pin, document: document)
+        }
+        .disabled(document.imageEdits.hasPendingChanges)
+        .help("Pin")
+    }
+
     private enum ExportAction {
         case copy
         case save
         case share
+        case pin
         case finish
     }
 
@@ -172,6 +180,7 @@ struct CaptureView: View {
         case .copy: CaptureManager.shared.copyCapture(rect: rect, document: document, windowMask: mask)
         case .save: CaptureManager.shared.saveCapture(rect: rect, document: document, windowMask: mask)
         case .share: CaptureManager.shared.shareCapture(rect: rect, document: document, windowMask: mask)
+        case .pin: CaptureManager.shared.pinCapture(rect: rect, document: document, windowMask: mask)
         case .finish: CaptureManager.shared.finishEditing(rect: rect, document: document, windowMask: mask)
         }
     }

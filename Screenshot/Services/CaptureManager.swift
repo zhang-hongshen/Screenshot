@@ -12,6 +12,7 @@ final class CaptureManager {
         case copy
         case save
         case share
+        case pin
         case finish
     }
 
@@ -97,6 +98,10 @@ final class CaptureManager {
         export(.share, rect: rect, snapshot: document.snapshot(), windowMask: windowMask)
     }
 
+    func pinCapture(rect: CGRect, document: MarkupDocument, windowMask: CGImage?) {
+        export(.pin, rect: rect, snapshot: document.snapshot(), windowMask: windowMask)
+    }
+
     func finishEditing(rect: CGRect, document: MarkupDocument, windowMask: CGImage?) {
         export(.finish, rect: rect, snapshot: document.snapshot(), windowMask: windowMask)
     }
@@ -143,8 +148,7 @@ final class CaptureManager {
         }
     }
 
-    /// Captures the selected part of the screen again (so it shows what is there now),
-    /// draws the markup on top, and copies, saves, shares or finishes with it.
+    /// Uses the brush-edited pixels or recaptures the selection, then draws the markup before exporting.
     private func export(_ action: ExportAction, rect: CGRect, snapshot: MarkupSnapshot, windowMask: CGImage?) {
         guard captureTask == nil, let editingWindow = overlayWindows.first else { return }
         editingWindow.orderOut(nil)
@@ -184,6 +188,11 @@ final class CaptureManager {
                 case .share:
                     editingWindow.makeKeyAndOrderFront(nil)
                     ImageExportService.shared.share(result)
+                case .pin:
+                    guard !Task.isCancelled else { return }
+                    let screen = editingWindow.screen ?? ScreenCoordinates.screenContainingMost(ofAppKitRect: rect)
+                    closeEditor()
+                    PaperManager.shared.pin(result, on: screen)
                 case .finish:
                     ImageExportService.shared.copy(result)
                     closeEditor()
