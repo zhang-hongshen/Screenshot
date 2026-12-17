@@ -1,16 +1,14 @@
 # Screenshot
 
-Native macOS screenshot utility with scrolling capture, PaperKit markup, Vision OCR and image collage.
+A fast screenshot utility with scrolling capture, markup, text extraction, and floating pins.
 
 ## Features
 
-- Capture a window or a selected region across displays.
-- Annotate in place with PaperKit drawing, shapes and text, plus mosaic and text-erasing brushes.
-- Stitch scrolling content vertically and horizontally, including multiple scroll areas.
-- Extract text with Vision OCR and copy it to the clipboard.
-- Rub over text with the eraser to remove it locally, with background repair and undo/redo in both markup editors.
-- Combine captures into an image collage, then copy, save or share the result.
-- Configure global shortcuts and reopen the latest capture from the menu bar.
+- Capture windows or regions across displays and mark them up right in place.
+- Stitch long scrolling windows vertically and horizontally into one seamless image.
+- Paint mosaic blurs or rub out text directly with instant background repair.
+- Extract and copy text from any screenshot with one click.
+- Pin captures above other windows or combine multiple shots into a collage.
 
 ## Requirements
 
@@ -27,10 +25,6 @@ Native macOS screenshot utility with scrolling capture, PaperKit markup, Vision 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/zhang-hongshen/Screenshot/master/install.sh | sh
    ```
-
-## Permissions and automatic scrolling
-
-Capture requires Screen Recording permission. Automatic scrolling additionally requires Accessibility permission and a build with App Sandbox disabled; the current project enables App Sandbox. Manual scrolling capture remains available.
 
 ## License
 
