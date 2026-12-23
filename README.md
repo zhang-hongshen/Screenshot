@@ -23,7 +23,7 @@ A fast screenshot utility with scrolling capture, markup, text extraction, and f
 2. **Install via curl**
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/zhang-hongshen/Screenshot/master/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/zhang-hongshen/Screenshot/main/install.sh | sh
    ```
 
 ## License
