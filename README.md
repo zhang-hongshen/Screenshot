@@ -16,15 +16,15 @@ A fast screenshot utility with scrolling capture, markup, text extraction, and f
 
 ## Installation
 
-1. **Download from GitHub Releases**
-
-   Download the DMG from [GitHub Releases](https://github.com/zhang-hongshen/Screenshot/releases), open it, and move Screenshot to Applications. For an ad-hoc signed build, macOS may require approval in System Settings → Privacy & Security.
-
-2. **Install via curl**
+1. **Install via curl**
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/zhang-hongshen/Screenshot/main/install.sh | sh
    ```
+
+2. **Download from GitHub Releases**
+
+   Download the DMG from [GitHub Releases](https://github.com/zhang-hongshen/Screenshot/releases), open it, and move Screenshot to Applications. For an ad-hoc signed build, macOS may require approval in System Settings → Privacy & Security.
 
 ## License
 
