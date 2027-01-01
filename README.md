@@ -1,4 +1,4 @@
-# Screenshot
+# Maple
 
 A fast screenshot utility with scrolling capture, markup, text extraction, and floating pins.
 
@@ -24,7 +24,7 @@ A fast screenshot utility with scrolling capture, markup, text extraction, and f
 
 2. **Download from GitHub Releases**
 
-   Download the DMG from [GitHub Releases](https://github.com/zhang-hongshen/Screenshot/releases), open it, and move Screenshot to Applications. For an ad-hoc signed build, macOS may require approval in System Settings → Privacy & Security.
+   Download the DMG from [GitHub Releases](https://github.com/zhang-hongshen/Screenshot/releases), open it, and move Maple to Applications. For an ad-hoc signed build, macOS may require approval in System Settings → Privacy & Security.
 
 ## License
 

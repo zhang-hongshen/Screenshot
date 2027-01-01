@@ -12,11 +12,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_REPOSITORY: ${{ vars.RELEASE_REPOSITORY || github.repository }}
   SOURCE_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
   XCODE_VERSION: ${{ vars.XCODE_VERSION || '27.0' }}
-  SCHEME: Screenshot
-  PROJECT: Screenshot.xcodeproj
+  SCHEME: Maple
+  PROJECT: Maple.xcodeproj
 
 jobs:
   macos:
@@ -33,14 +32,17 @@ jobs:
         run: git fetch --force --depth=1 origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
 
       - name: Select Xcode
+        env:
+          REQUESTED_XCODE: ${{ vars.XCODE_VERSION }}
         run: |
           XCODE_APP="/Applications/Xcode_${XCODE_VERSION}.app"
-          if [[ ! -d "$XCODE_APP" ]]; then
+          if [[ -d "$XCODE_APP" ]]; then
+            sudo xcode-select -s "$XCODE_APP"
+          elif [[ -n "$REQUESTED_XCODE" ]] || ! xcodebuild -version | grep -q '^Xcode 27'; then
             echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner. Available:"
             ls -d /Applications/Xcode*.app
             exit 1
           fi
-          sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
       - name: Read version and app name from the Xcode project
@@ -52,7 +54,7 @@ jobs:
           SETTINGS="$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -showBuildSettings -json MARKETING_VERSION="$GITHUB_REF_NAME")"
           read_setting() {
             echo "$SETTINGS" | jq -r --arg key "$1" \
-              '.[] | select(.target == "Screenshot") | .buildSettings[$key] // empty'
+              '.[] | select(.target == "Maple") | .buildSettings[$key] // empty'
           }
           VERSION="$(read_setting MARKETING_VERSION)"
           DISPLAY_NAME="$(read_setting INFOPLIST_KEY_CFBundleDisplayName)"
@@ -60,7 +62,7 @@ jobs:
 
           TAG="${GITHUB_REF_NAME}"
           if [[ "${VERSION}" != "${TAG}" ]]; then
-            echo "::error::Tag ${TAG} does not match the app version ${VERSION} (Xcode → target Screenshot → General → Version)"
+            echo "::error::Tag ${TAG} does not match the app version ${VERSION} (Xcode → target Maple → General → Version)"
             exit 1
           fi
           # File-system friendly artifact name, e.g. "My App" → "My-App-0.1.0.dmg"
@@ -81,32 +83,19 @@ jobs:
         env:
           PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
           HAS_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY != '' }}
-          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPOSITORY_TOKEN != '' }}
           CUSTOM_FEED_URL: ${{ vars.SPARKLE_FEED_URL }}
         run: |
-          if [[ ! "$RELEASE_REPOSITORY" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]]; then
-            echo "::error::RELEASE_REPOSITORY must be a GitHub owner/repository"
-            exit 1
-          fi
-          if [[ "$RELEASE_REPOSITORY" != "$GITHUB_REPOSITORY" && "$HAS_RELEASE_TOKEN" != true ]]; then
-            echo "::error::Set RELEASE_REPOSITORY_TOKEN to publish to the separate release repository"
-            exit 1
-          fi
-          if [[ -z "$PUBLIC_KEY" && "$HAS_PRIVATE_KEY" != true ]]; then
-            exit 0
-          fi
           if [[ ! "$PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ || "$HAS_PRIVATE_KEY" != true ]]; then
             echo "::error::Configure the matching SPARKLE_PUBLIC_KEY variable and SPARKLE_PRIVATE_KEY secret"
             exit 1
           fi
-          if [[ "$SOURCE_REPOSITORY_PRIVATE" == true && "$RELEASE_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
-            echo "::error::Set RELEASE_REPOSITORY to a separate public repository for automatic updates"
-            exit 1
-          fi
-          RELEASES_URL="https://github.com/$RELEASE_REPOSITORY/releases"
-          FEED_URL="${CUSTOM_FEED_URL:-$RELEASES_URL/latest/download/appcast.xml}"
+          RELEASES_URL="https://github.com/$GITHUB_REPOSITORY/releases"
           DOWNLOAD_BASE="$RELEASES_URL/download"
-          if [[ ! "$FEED_URL" =~ ^https://[^/@[:space:]]+(/[^[:space:]]*)?$ || "$FEED_URL" == *[?#]* ]]; then
+          FEED_URL="${CUSTOM_FEED_URL:-$RELEASES_URL/latest/download/appcast.xml}"
+          if [[ "$SOURCE_REPOSITORY_PRIVATE" == true && -z "$CUSTOM_FEED_URL" ]]; then
+            # Sign the feed, but keep the updater idle when downloads require GitHub authentication.
+            FEED_URL=""
+          elif [[ ! "$FEED_URL" =~ ^https://[^/@[:space:]]+(/[^[:space:]]*)?$ || "$FEED_URL" == *[?#]* ]]; then
             echo "::error::SPARKLE_FEED_URL must be an HTTPS URL"
             exit 1
           fi
@@ -256,7 +245,9 @@ jobs:
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$PLIST")" = "$VERSION"
           test "$(plutil -extract CFBundleVersion raw -o - "$PLIST")" = "$GITHUB_RUN_NUMBER"
           test "$(plutil -extract SUPublicEDKey raw -o - "$PLIST")" = "$SPARKLE_PUBLIC_KEY"
-          test "$(plutil -extract SUFeedURL raw -o - "$PLIST")" = "$SPARKLE_FEED_URL"
+          if [[ -n "$SPARKLE_FEED_URL" ]]; then
+            test "$(plutil -extract SUFeedURL raw -o - "$PLIST")" = "$SPARKLE_FEED_URL"
+          fi
           test -d "$APP_PATH/Contents/Frameworks/Sparkle.framework"
 
           TOOLS="$RUNNER_TEMP/sparkle"
@@ -286,7 +277,6 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_REPOSITORY_TOKEN: ${{ secrets.RELEASE_REPOSITORY_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
           PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
@@ -298,21 +288,8 @@ jobs:
           if [[ -n "${APPCAST_PATH:-}" ]]; then
             assets+=("$APPCAST_PATH")
           fi
-          if [[ "$RELEASE_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
-            flags+=(--verify-tag)
-          else
-            if [[ -z "$RELEASE_REPOSITORY_TOKEN" ]]; then
-              echo "::error::Set RELEASE_REPOSITORY_TOKEN to publish to the separate release repository"
-              exit 1
-            fi
-            export GH_TOKEN="$RELEASE_REPOSITORY_TOKEN"
-            if [[ "$(gh repo view "$RELEASE_REPOSITORY" --json visibility --jq .visibility)" != PUBLIC ]]; then
-              echo "::error::The release repository must be public and accessible to the release token"
-              exit 1
-            fi
-            # GitHub creates the tag from the release repository's default branch.
-          fi
-          gh release create --repo "$RELEASE_REPOSITORY" "$GITHUB_REF_NAME" "${flags[@]}" "${assets[@]}"
+          flags+=(--verify-tag)
+          gh release create --repo "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "${flags[@]}" "${assets[@]}"
 
       - name: Clean up keychain
         if: always()
