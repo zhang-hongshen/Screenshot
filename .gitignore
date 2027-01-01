@@ -40,7 +40,7 @@ DerivedData/
 .env*
 
 # Icon drafts
-Screenshot/output/
+Maple/output/
 
 # Local-only documentation, helpers and Xcode user state
 /Docs/
