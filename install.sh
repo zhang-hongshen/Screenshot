@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-REPO="zhang-hongshen/Screenshot"
+REPO="zhang-hongshen/Maple"
 APP_NAME="Maple"
 DMG_SEP="-"
 MIN_MACOS=26
